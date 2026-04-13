@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Операція «Логіст» — Квест</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #2a3850;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --card-r: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    margin-bottom: 2rem;
+  }
+  .hud-item { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .hud-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-stage { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .dot-score { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot-badge { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* Progress bar */
+  .progress-wrap { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 2.5rem; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 2px; transition: width 0.5s ease; }
+
+  /* TITLES */
+  .stage-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .stage-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    line-height: 1.05;
+    letter-spacing: 1px;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+  .stage-title span { color: var(--accent); }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  /* ALERT */
+  .alert {
+    padding: 1rem 1.25rem;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--card-r);
+    margin-bottom: 1.5rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #fcd34d;
+  }
+  .alert strong { font-weight: 700; display: block; margin-bottom: 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+  }
+
+  /* OPTION BUTTONS */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    padding: 14px 18px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: 'Manrope', sans-serif;
+    color: var(--text);
+    text-align: left;
+    line-height: 1.5;
+    transition: border-color 0.2s, background 0.2s, transform 0.1s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent2); background: rgba(59,130,246,0.08); transform: translateX(4px); }
+  .opt:disabled { cursor: default; }
+  .opt .opt-letter {
+    flex-shrink: 0;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    background: var(--surface);
+    margin-top: 1px;
+  }
+  .opt.correct { border-color: var(--accent3); background: rgba(16,185,129,0.1); }
+  .opt.correct .opt-letter { background: var(--accent3); border-color: var(--accent3); color: #fff; }
+  .opt.wrong { border-color: var(--danger); background: rgba(239,68,68,0.08); }
+  .opt.wrong .opt-letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    display: none;
+  }
+  .feedback.ok {
+    display: block;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.35);
+    color: #6ee7b7;
+  }
+  .feedback.fail {
+    display: block;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+  }
+  .feedback strong { display: block; font-weight: 700; margin-bottom: 4px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    display: none;
+    margin-top: 1.5rem;
+    padding: 14px 28px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .next-btn.show { display: inline-block; }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,158,11,0.35); }
+
+  /* CTA (intro/results) */
+  .cta-btn {
+    padding: 16px 36px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-family: 'Manrope', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 2rem;
+    display: inline-block;
+  }
+  .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(245,158,11,0.4); }
+
+  /* INTRO */
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin: 2rem 0;
+  }
+  .intro-stat {
+    padding: 1.25rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    text-align: center;
+  }
+  .intro-stat .big { font-family: 'Bebas Neue'; font-size: 36px; color: var(--accent); line-height: 1; }
+  .intro-stat .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .stages-list { display: flex; flex-direction: column; gap: 8px; margin: 1.5rem 0; }
+  .stage-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .stage-num {
+    width: 28px; height: 28px; flex-shrink: 0;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue'; font-size: 16px;
+  }
+  .sn-blue { background: rgba(59,130,246,0.2); color: var(--accent2); }
+  .sn-teal { background: rgba(16,185,129,0.2); color: var(--accent3); }
+  .sn-amber { background: rgba(245,158,11,0.2); color: var(--accent); }
+  .sn-coral { background: rgba(239,68,68,0.15); color: #f87171; }
+  .sn-purple { background: rgba(167,139,250,0.15); color: #a78bfa; }
+  .stage-row-info { flex: 1; }
+  .stage-row-info strong { display: block; font-size: 13px; font-weight: 700; }
+  .stage-row-info span { font-size: 12px; color: var(--muted); }
+  .stage-tag {
+    font-size: 11px; font-weight: 700; padding: 3px 9px;
+    border-radius: 20px; letter-spacing: 0.5px;
+  }
+  .tag-d { background: rgba(59,130,246,0.15); color: var(--accent2); }
+  .tag-o { background: rgba(245,158,11,0.15); color: var(--accent); }
+  .tag-s { background: rgba(16,185,129,0.15); color: var(--accent3); }
+
+  /* SORT TASK */
+  .sort-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+  .sort-chip {
+    padding: 8px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .sort-chip:hover { border-color: var(--accent2); background: rgba(59,130,246,0.1); }
+  .sort-chip.picked { opacity: 0.35; pointer-events: none; }
+  .sort-slots { display: flex; flex-direction: column; gap: 6px; }
+  .sort-slot {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-size: 13px; color: var(--muted);
+    min-height: 44px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .sort-slot:hover { border-color: var(--accent2); }
+  .sort-slot.filled { border-style: solid; border-color: var(--border); color: var(--text); }
+  .sort-slot.correct-slot { border-color: var(--accent3); background: rgba(16,185,129,0.08); color: #6ee7b7; }
+  .sort-slot.wrong-slot { border-color: var(--danger); background: rgba(239,68,68,0.06); color: #fca5a5; }
+  .slot-num {
+    flex-shrink: 0; width: 22px; height: 22px;
+    border-radius: 6px; background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--muted);
+  }
+  .check-btn {
+    padding: 10px 22px;
+    background: transparent;
+    border: 1px solid var(--accent2);
+    border-radius: 8px;
+    color: var(--accent2);
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.15s;
+  }
+  .check-btn:hover { background: rgba(59,130,246,0.12); }
+  .check-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* DRAG CHIPS */
+  .pool-wrap { min-height: 52px; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--surface2); border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 8px; }
+  .zone-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  .drop-zone { min-height: 52px; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: rgba(16,185,129,0.04); border: 1px dashed rgba(16,185,129,0.35); border-radius: 10px; margin-bottom: 1rem; }
+  .dchip {
+    padding: 7px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .dchip:hover { border-color: var(--accent3); background: rgba(16,185,129,0.1); }
+  .dchip.in-zone { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+
+  /* RESULTS */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 2rem 0;
+  }
+  .res-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .res-big { font-family: 'Bebas Neue'; font-size: 48px; color: var(--accent); line-height: 1; }
+  .res-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .badges-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 1.5rem 0; }
+  .fbadge {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 700;
+    border: 1px solid;
+  }
+  .fb-gold { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.4); color: #fcd34d; }
+  .fb-blue { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.4); color: #93c5fd; }
+  .fb-green { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+  .fb-gray { background: rgba(148,163,184,0.1); border-color: rgba(148,163,184,0.3); color: var(--muted); }
+
+  .result-text {
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--muted);
+    border-left: 3px solid var(--border);
+    padding-left: 1rem;
+    margin: 1rem 0 2rem;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2rem 0;
+  }
+
+  p.body { font-size: 15px; line-height: 1.75; color: var(--muted); margin-bottom: 1rem; }
+
+  /* Animated glow for active screen */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .screen.active { animation: fadeUp 0.35s ease; }
+
+  .task-text { font-size: 15px; line-height: 1.7; color: var(--muted); margin-bottom: 1.25rem; }
+
+  @media (max-width: 600px) {
+    .stage-title { font-size: 30px; }
+    .intro-grid { grid-template-columns: 1fr 1fr; }
+    .results-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ========== INTRO ========== -->
+<div class="screen active" id="s-intro">
+  <span class="stage-label">— МІСІЯ ОТРИМАНА —</span>
+  <h1 class="stage-title">Операція<br><span>«Логіст»</span></h1>
+  <p class="body">Транспортна компанія <strong style="color:var(--text)">«УкрЛоджик»</strong> у кризі. Хаос у маршрутах, вантажівки спізнюються, клієнти розривають контракти. Директор шукає нових диспетчерів-аналітиків.</p>
+  <p class="body">Це Ви. Пройдіть 5 етапів - доведіть, що вмієте розбивати великі проблеми на частини та збирати рішення в єдиний план.</p>
+
+  <div class="intro-grid">
+    <div class="intro-stat"><div class="big">5</div><div class="lbl">Етапів місії</div></div>
+    <div class="intro-stat"><div class="big">30</div><div class="lbl">Хвилин</div></div>
+    <div class="intro-stat"><div class="big">9★</div><div class="lbl">Максимум</div></div>
+  </div>
+
+  <div class="stages-list">
+    <div class="stage-row">
+      <div class="stage-num sn-blue">1</div>
+      <div class="stage-row-info"><strong>Розберіть хаос</strong><span>Декомпозиція проблеми</span></div>
+      <span class="stage-tag tag-d">Декомп.</span>
+    </div>
+    <div class="stage-row">
+      <div class="stage-num sn-teal">2</div>
+      <div class="stage-row-info"><strong>Порядок дій</strong><span>Правильна послідовність аналізу</span></div>
+      <span class="stage-tag tag-d">Декомп.</span>
+    </div>
+    <div class="stage-row">
+      <div class="stage-num sn-amber">3</div>
+      <div class="stage-row-info"><strong>Економія ресурсів</strong><span>Оптимізація маршрутів</span></div>
+      <span class="stage-tag tag-o">Оптим.</span>
+    </div>
+    <div class="stage-row">
+      <div class="stage-num sn-coral">4</div>
+      <div class="stage-row-info"><strong>Складіть план</strong><span>Синтез усіх даних</span></div>
+      <span class="stage-tag tag-s">Синтез</span>
+    </div>
+    <div class="stage-row">
+      <div class="stage-num sn-purple">5</div>
+      <div class="stage-row-info"><strong>Фінальна місія</strong><span>Всі принципи разом</span></div>
+      <span class="stage-tag tag-s">Фінал</span>
+    </div>
+  </div>
+
+  <button class="cta-btn" onclick="goStage('s1')">Прийняти місію →</button>
+</div>
+
+
+<!-- ========== STAGE 1 ========== -->
+<div class="screen" id="s1">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-dot dot-stage"></div><span id="hud-stage-1">Етап 1 / 5</span></div>
+    <div class="hud-item"><div class="hud-dot dot-score"></div><span id="hud-score-1">★ 0 / 9</span></div>
+    <div class="hud-item" id="hud-badge-1" style="display:none"><div class="hud-dot dot-badge"></div><span id="hud-badge-text-1"></span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:20%"></div></div>
+
+  <span class="stage-label">— ЕТАП 1 — ДЕКОМПОЗИЦІЯ —</span>
+  <h2 class="stage-title">Розберіть <span>хаос</span></h2>
+
+  <div class="alert">
+    <strong>⚠ Надзвичайна ситуація</strong>
+    Начальник кричить: «У нас 12 вантажівок, 8 міст, клієнти не отримали товар - що робимо?!»
+  </div>
+
+  <div class="card">
+    <div class="section-title">Ваше завдання</div>
+    <p class="task-text">Щоб вирішити цей безлад, треба розбити проблему на частини. Яке з цих дій є правильним прикладом <strong style="color:var(--accent2)">декомпозиції</strong>?</p>
+    <div class="options" id="q1-opts">
+      <button class="opt" onclick="answer('q1',0,1,1,'fb1','nb1')">
+        <span class="opt-letter">А</span>Одразу відправити всі 12 вантажівок по всіх маршрутах одночасно
+      </button>
+      <button class="opt" onclick="answer('q1',1,1,1,'fb1','nb1')">
+        <span class="opt-letter">Б</span>Розділити задачу: окремо - маршрути, окремо - завантаження, окремо - час відправлень
+      </button>
+      <button class="opt" onclick="answer('q1',2,1,1,'fb1','nb1')">
+        <span class="opt-letter">В</span>Зателефонувати клієнтам і попросити їх зачекати ще тиждень
+      </button>
+      <button class="opt" onclick="answer('q1',3,1,1,'fb1','nb1')">
+        <span class="opt-letter">Г</span>Орендувати ще 10 вантажівок і сподіватись на краще
+      </button>
+    </div>
+    <div class="feedback" id="fb1"></div>
+    <button class="next-btn" id="nb1" onclick="goStage('s2')">Далі — Етап 2 →</button>
+  </div>
+</div>
+
+
+<!-- ========== STAGE 2 ========== -->
+<div class="screen" id="s2">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-dot dot-stage"></div><span>Етап 2 / 5</span></div>
+    <div class="hud-item"><div class="hud-dot dot-score"></div><span id="hud-score-2">★ 0 / 9</span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:40%"></div></div>
+
+  <span class="stage-label">— ЕТАП 2 — ДЕКОМПОЗИЦІЯ —</span>
+  <h2 class="stage-title">Правильний <span>порядок</span></h2>
+
+  <div class="alert">
+    <strong>⚡ Завдання диспетчера</strong>
+    Вантажівка їде з Києва до Одеси - 480 км. Розбийте аналіз маршруту на підзадачі у правильному порядку!
+  </div>
+
+  <div class="card">
+    <div class="section-title">Натискайте на кроки - поставте їх у правильну послідовність</div>
+
+    <div class="sort-pool" id="sort-pool">
+      <div class="sort-chip" id="sc0" onclick="pickSort(0)">Розрахувати витрати пального</div>
+      <div class="sort-chip" id="sc1" onclick="pickSort(1)">Визначити старт і фініш</div>
+      <div class="sort-chip" id="sc2" onclick="pickSort(2)">Перевірити завантаженість</div>
+      <div class="sort-chip" id="sc3" onclick="pickSort(3)">Розбити маршрут на ділянки</div>
+      <div class="sort-chip" id="sc4" onclick="pickSort(4)">Визначити час на кожній ділянці</div>
+    </div>
+
+    <div class="sort-slots" id="sort-slots">
+      <div class="sort-slot" id="ss0" onclick="unpickSort(0)"><div class="slot-num">1</div><span class="slot-text">— Оберіть крок вище —</span></div>
+      <div class="sort-slot" id="ss1" onclick="unpickSort(1)"><div class="slot-num">2</div><span class="slot-text">— Оберіть крок вище —</span></div>
+      <div class="sort-slot" id="ss2" onclick="unpickSort(2)"><div class="slot-num">3</div><span class="slot-text">— Оберіть крок вище —</span></div>
+      <div class="sort-slot" id="ss3" onclick="unpickSort(3)"><div class="slot-num">4</div><span class="slot-text">— Оберіть крок вище —</span></div>
+      <div class="sort-slot" id="ss4" onclick="unpickSort(4)"><div class="slot-num">5</div><span class="slot-text">— Оберіть крок вище —</span></div>
+    </div>
+
+    <button class="check-btn" id="sort-check" onclick="checkSort()">Перевірити порядок</button>
+    <div class="feedback" id="fb2"></div>
+    <button class="next-btn" id="nb2" onclick="goStage('s3')">Далі — Етап 3 →</button>
+  </div>
+</div>
+
+
+<!-- ========== STAGE 3 ========== -->
+<div class="screen" id="s3">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-dot dot-stage"></div><span>Етап 3 / 5</span></div>
+    <div class="hud-item"><div class="hud-dot dot-score"></div><span id="hud-score-3">★ 0 / 9</span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:60%"></div></div>
+
+  <span class="stage-label">— ЕТАП 3 — ОПТИМІЗАЦІЯ —</span>
+  <h2 class="stage-title">Економія <span>ресурсів</span></h2>
+
+  <div class="alert">
+    <strong>💸 Проблема з бюджетом</strong>
+    Директор кричить: «Ми витрачаємо на 30% більше пального, ніж конкуренти!» Треба оптимізувати роботу прямо зараз.
+  </div>
+
+  <div class="card" id="q3a-card">
+    <div class="section-title">Кейс 1 з 2 - порожній рейс</div>
+    <p class="task-text">Вантажівка їде з Харкова до Львова (1200 км). На зворотньому шляху вона порожня. Що зробите?</p>
+    <div class="options" id="q3a-opts">
+      <button class="opt" onclick="answer3a(0)">
+        <span class="opt-letter">А</span>Нехай їде порожньою - так завжди робили
+      </button>
+      <button class="opt" onclick="answer3a(1)">
+        <span class="opt-letter">Б</span>Знайти вантаж зі Львова до Харкова для зворотнього рейсу
+      </button>
+      <button class="opt" onclick="answer3a(2)">
+        <span class="opt-letter">В</span>Купити ще одну вантажівку спеціально для Львова
+      </button>
+    </div>
+    <div class="feedback" id="fb3a"></div>
+  </div>
+
+  <div class="card" id="q3b-card" style="display:none">
+    <div class="section-title">Кейс 2 з 2 - суміжні клієнти</div>
+    <p class="task-text">Два клієнти: Житомир і Бердичів (лише 40 км між ними). Замовлення невеликі - по 2 тонни. Вантажопідйомність машини 8 т. Що краще?</p>
+    <div class="options" id="q3b-opts">
+      <button class="opt" onclick="answer3b(0)">
+        <span class="opt-letter">А</span>Відправити дві окремі вантажівки до кожного міста
+      </button>
+      <button class="opt" onclick="answer3b(1)">
+        <span class="opt-letter">Б</span>Одна вантажівка - спочатку Житомир, потім Бердичів
+      </button>
+      <button class="opt" onclick="answer3b(2)">
+        <span class="opt-letter">В</span>Попросити клієнтів самих забрати товар з центрального складу
+      </button>
+    </div>
+    <div class="feedback" id="fb3b"></div>
+    <button class="next-btn" id="nb3" onclick="goStage('s4')">Далі — Етап 4 →</button>
+  </div>
+</div>
+
+
+<!-- ========== STAGE 4 ========== -->
+<div class="screen" id="s4">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-dot dot-stage"></div><span>Етап 4 / 5</span></div>
+    <div class="hud-item"><div class="hud-dot dot-score"></div><span id="hud-score-4">★ 0 / 9</span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:80%"></div></div>
+
+  <span class="stage-label">— ЕТАП 4 — СИНТЕЗ —</span>
+  <h2 class="stage-title">Складіть <span>план</span></h2>
+
+  <div class="alert">
+    <strong>📋 Фаза синтезу</strong>
+    Ви вже проаналізували маршрути, пальне, час і завантаженість. Тепер треба зібрати все це в єдиний графік перевезень!
+Оберіть і додайте до фінального плану всі елементи, які вважаєте необхідними для створення ефективного графіка перевезень.
+  </div>
+
+  <div class="card">
+    <div class="section-title">Натискайте на елементи - переміщуйте їх у фінальний план</div>
+    <div class="zone-lbl">Дані з аналізу (натисніть, щоб додати до плану):</div>
+    <div class="pool-wrap" id="dchip-pool">
+      <span class="dchip" id="dc0" onclick="toggleChip(0)">Час руху ділянок</span>
+      <span class="dchip" id="dc1" onclick="toggleChip(1)">Завантаженість доріг</span>
+      <span class="dchip" id="dc2" onclick="toggleChip(2)">Витрати пального</span>
+      <span class="dchip" id="dc3" onclick="toggleChip(3)">Розклад водіїв</span>
+      <span class="dchip" id="dc4" onclick="toggleChip(4)">Кількість та тип вантажу</span>
+    </div>
+    <div class="zone-lbl">Фінальний графік перевезень:</div>
+    <div class="drop-zone" id="drop-zone"></div>
+    <button class="check-btn" id="synth-check" onclick="checkSynth()">Сформувати план</button>
+    <div class="feedback" id="fb4"></div>
+    <button class="next-btn" id="nb4" onclick="goStage('s5')">Фінальна місія →</button>
+  </div>
+</div>
+
+
+<!-- ========== STAGE 5 ========== -->
+<div class="screen" id="s5">
+  <div class="hud">
+    <div class="hud-item"><div class="hud-dot dot-stage"></div><span>Фінал!</span></div>
+    <div class="hud-item"><div class="hud-dot dot-score"></div><span id="hud-score-5">★ 0 / 9</span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:100%"></div></div>
+
+  <span class="stage-label">— ФІНАЛЬНА МІСІЯ — СИНТЕЗ + ВСЕ РАЗОМ —</span>
+  <h2 class="stage-title">Врятуйте <span>доставку</span></h2>
+
+  <div class="alert">
+    <strong>🚨 НАДЗВИЧАЙНА СИТУАЦІЯ!</strong>
+    Завтра три термінових замовлення. Одна вантажівка зламалась. Клієнти погрожують розірвати контракти на мільйони гривень. У Вас 15 хвилин на рішення!
+  </div>
+
+  <div class="card">
+    <div class="section-title">Ситуаційний кейс - всі принципи разом</div>
+    <p class="task-text">
+      <strong style="color:var(--text)">Замовлення:</strong><br>
+      А: Київ → Дніпро — 5 тонн<br>
+      Б: Київ → Полтава — 2 тонни<br>
+      В: Київ → Харків — 3 тонни<br><br>
+      <strong style="color:var(--text)">Ресурси:</strong> 2 вантажівки (8 т кожна)<br>
+      <strong style="color:var(--text)">Підказка:</strong> Маршрут Київ–Дніпро–Полтава–Харків - це один напрямок!
+    </p>
+    <div class="options" id="q5-opts">
+      <button class="opt" onclick="answer5(0)">
+        <span class="opt-letter">А</span>Вантажівка 1: лише замовлення А (Київ→Дніпро). Вантажівка 2: лише В (Київ→Харків). Замовлення Б - перенести на потім.
+      </button>
+      <button class="opt" onclick="answer5(1)">
+        <span class="opt-letter">Б</span>Вантажівка 1: А+Б (5т+2т=7т) - зупинка у Дніпрі, далі Полтава. Вантажівка 2: В (Київ→Харків, 3т). Всі клієнти отримують вчасно!
+      </button>
+      <button class="opt" onclick="answer5(2)">
+        <span class="opt-letter">В</span>Відправити все однією вантажівкою в три окремих рейси поспіль - займе 3 дні.
+      </button>
+      <button class="opt" onclick="answer5(3)">
+        <span class="opt-letter">Г</span>Попросити клієнтів перенести замовлення на наступний тиждень.
+      </button>
+    </div>
+    <div class="feedback" id="fb5"></div>
+    <button class="next-btn" id="nb5" onclick="goResults()">Отримати результати →</button>
+  </div>
+</div>
+
+
+<!-- ========== RESULTS ========== -->
+<div class="screen" id="s-results">
+  <span class="stage-label">— МІСІЯ ЗАВЕРШЕНА —</span>
+  <h2 class="stage-title">Звіт <span>диспетчера</span></h2>
+
+  <div class="results-grid">
+    <div class="res-card"><div class="res-big" id="r-stars">0</div><div class="res-lbl">Зірок зібрано</div></div>
+    <div class="res-card"><div class="res-big" id="r-pct">0%</div><div class="res-lbl">Результат</div></div>
+    <div class="res-card"><div class="res-big" id="r-icon">—</div><div class="res-lbl">Рівень</div></div>
+  </div>
+
+  <div class="section-title">Ваші нагороди</div>
+  <div class="badges-row" id="r-badges"></div>
+
+  <div class="divider"></div>
+
+  <div class="section-title">Підсумок</div>
+  <div class="result-text" id="r-text"></div>
+
+  <div class="section-title" style="margin-top:2rem;">Що Ви навчились</div>
+  <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:2rem;">
+    <div style="padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:13px; line-height:1.6;">
+      <strong style="color:var(--accent2)">Декомпозиція</strong> - великі проблеми ділимо на дрібні підзадачі. Простіше вирішити 5 маленьких задач, ніж одну величезну.
+    </div>
+    <div style="padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:13px; line-height:1.6;">
+      <strong style="color:var(--accent)">Оптимізація</strong> - знаходимо найкраще рішення: менше пального, менше часу, менше порожніх рейсів.
+    </div>
+    <div style="padding:12px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:13px; line-height:1.6;">
+      <strong style="color:var(--accent3)">Синтез</strong> - об'єднуємо всі результати аналізу в єдиний план.
+    </div>
+  </div>
+
+  <button class="cta-btn" onclick="restartGame()">Пройти знову →</button>
+</div>
+
+</div>
+
+<script>
+let score = 0;
+const MAX = 9;
+let s3aDone = false;
+
+// Sort state
+let sortSeq = [];        // indices in chosen order
+let slotContents = [null,null,null,null,null]; // what's in each slot
+const sortLabels = ['Розрахувати витрати пального','Визначити старт і фініш','Перевірити завантаженість','Розбити маршрут на ділянки','Визначити час на кожній ділянці'];
+const correctSort = [1,3,0,2,4]; // correct answer: indices in order
+
+// Chip state
+let chipsInZone = new Set();
+
+function goStage(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  updateHUD();
+  window.scrollTo(0,0);
+}
+
+function updateHUD() {
+  document.querySelectorAll('[id^="hud-score"]').forEach(el => {
+    el.textContent = '★ ' + score + ' / ' + MAX;
+  });
+}
+
+/* ---- Generic answer handler ---- */
+function answer(qid, chosen, correct, pts, fbId, nbId) {
+  const opts = document.querySelectorAll('#'+qid+'-opts .opt');
+  opts.forEach(b=>b.disabled=true);
+  const fb = document.getElementById(fbId);
+  const nb = document.getElementById(nbId);
+  if (chosen === correct) {
+    opts[chosen].classList.add('correct');
+    score += pts;
+    fb.innerHTML = '<strong>✓ Правильно!</strong>Це і є декомпозиція - ділимо велику проблему на три окремі підзадачі: маршрути, завантаження, час. Так набагато легше вирішити кожну частину окремо, а потім зібрати результат!';
+    fb.className = 'feedback ok';
+  } else {
+    opts[chosen].classList.add('wrong');
+    opts[correct].classList.add('correct');
+    fb.innerHTML = '<strong>✗ Не зовсім.</strong>Правильна відповідь - варіант Б. Декомпозиція - це розподіл великої задачі на кілька менших. Без неї велику проблему неможливо розв\'язати системно.';
+    fb.className = 'feedback fail';
+  }
+  nb.classList.add('show');
+  updateHUD();
+}
+
+/* ---- Sort ---- */
+function pickSort(idx) {
+  if (document.getElementById('sort-check').disabled) return;
+  // find first empty slot
+  let slot = slotContents.indexOf(null);
+  if (slot === -1) return;
+  if (slotContents.includes(idx)) return; // already placed
+  slotContents[slot] = idx;
+  document.getElementById('sc'+idx).classList.add('picked');
+  const s = document.getElementById('ss'+slot);
+  s.querySelector('.slot-text').textContent = sortLabels[idx];
+  s.classList.add('filled');
+}
+function unpickSort(slot) {
+  if (document.getElementById('sort-check').disabled) return;
+  const idx = slotContents[slot];
+  if (idx === null) return;
+  slotContents[slot] = null;
+  document.getElementById('sc'+idx).classList.remove('picked');
+  const s = document.getElementById('ss'+slot);
+  s.querySelector('.slot-text').textContent = '— Оберіть крок вище —';
+  s.classList.remove('filled');
+}
+function checkSort() {
+  if (slotContents.includes(null)) { alert('Поставте усі 5 кроків!'); return; }
+  const fb = document.getElementById('fb2');
+  const nb = document.getElementById('nb2');
+  document.getElementById('sort-check').disabled = true;
+  let correct = 0;
+  for (let i=0;i<5;i++) {
+    const slot = document.getElementById('ss'+i);
+    if (slotContents[i] === correctSort[i]) { correct++; slot.classList.add('correct-slot'); }
+    else slot.classList.add('wrong-slot');
+  }
+  if (correct === 5) {
+    score += 2;
+    fb.innerHTML = '<strong>✓ Ідеально!</strong>Правильний порядок: 1) Визначити старт і фініш → 2) Розбити на ділянки → 3) Розрахувати пальне → 4) Перевірити завантаженість → 5) Визначити час. Це класична декомпозиція маршруту!';
+    fb.className = 'feedback ok';
+  } else if (correct >= 3) {
+    score += 1;
+    fb.innerHTML = '<strong>Майже!</strong>Ви правильно поставили ' + correct + ' з 5. Правильна логіка: спочатку визначаємо маршрут, потім ділимо на ділянки, рахуємо пальне, перевіряємо трафік і лише потім - час. Підсвічені зеленим - вірні.';
+    fb.className = 'feedback ok';
+  } else {
+    fb.innerHTML = '<strong>✗ Спробуй ще раз.</strong>Підказка: спочатку завжди визначаємо пункти відправлення і прибуття, потім поступово деталізуємо. Зелені позиції - правильні.';
+    fb.className = 'feedback fail';
+  }
+  nb.classList.add('show');
+  updateHUD();
+}
+
+/* ---- Stage 3 ---- */
+function answer3a(chosen) {
+  if (s3aDone) return; s3aDone = true;
+  const opts = document.querySelectorAll('#q3a-opts .opt');
+  opts.forEach(b=>b.disabled=true);
+  const fb = document.getElementById('fb3a');
+  if (chosen === 1) {
+    opts[1].classList.add('correct');
+    score++;
+    fb.innerHTML = '<strong>✓ Чудово!</strong>Це оптимізація - уникаємо порожнього рейсу (1200 км!). Зворотній вантаж зекономить понад 50% витрат на цей маршрут. Раціональне використання транспорту!';
+    fb.className = 'feedback ok';
+  } else {
+    opts[chosen].classList.add('wrong'); opts[1].classList.add('correct');
+    fb.innerHTML = '<strong>✗ Не найкраще.</strong>Зворотній вантаж - класична оптимізація транспорту. Порожній рейс 1200 км — це прямі збитки. Завжди шукайте завантаження в обидва боки!';
+    fb.className = 'feedback fail';
+  }
+  document.getElementById('q3b-card').style.display = 'block';
+  updateHUD();
+}
+function answer3b(chosen) {
+  const opts = document.querySelectorAll('#q3b-opts .opt');
+  opts.forEach(b=>b.disabled=true);
+  const fb = document.getElementById('fb3b');
+  const nb = document.getElementById('nb3');
+  if (chosen === 1) {
+    opts[1].classList.add('correct'); score++;
+    fb.innerHTML = '<strong>✓ Саме так!</strong>Одна вантажівка для двох клієнтів поруч - оптимізація вантажного простору та маршруту. 4 тонни легко вміщуються в 8-тонну машину. Економимо пальне і час!';
+    fb.className = 'feedback ok';
+  } else {
+    opts[chosen].classList.add('wrong'); opts[1].classList.add('correct');
+    fb.innerHTML = '<strong>✗ Не оптимально.</strong>Одна вантажівка може обслугувати обох клієнтів (4т < 8т). Це заощадить вдвічі більше ресурсів! Міста поруч - завжди об\'єднуйте маршрути.';
+    fb.className = 'feedback fail';
+  }
+  nb.classList.add('show'); updateHUD();
+}
+
+/* ---- Stage 4 chips ---- */
+const chipLabels = ['Час руху ділянок','Завантаженість доріг','Витрати пального','Розклад водіїв','Кількість та тип вантажу'];
+function toggleChip(idx) {
+  const el = document.getElementById('dc'+idx);
+  const zone = document.getElementById('drop-zone');
+  if (chipsInZone.has(idx)) {
+    chipsInZone.delete(idx);
+    el.classList.remove('in-zone');
+    // remove from zone visual
+    const inZone = zone.querySelector('[data-idx="'+idx+'"]');
+    if (inZone) zone.removeChild(inZone);
+  } else {
+    chipsInZone.add(idx);
+    el.classList.add('in-zone');
+    const span = document.createElement('span');
+    span.className = 'dchip in-zone';
+    span.dataset.idx = idx;
+    span.textContent = chipLabels[idx];
+    span.onclick = ()=>toggleChip(idx);
+    zone.appendChild(span);
+  }
+}
+function checkSynth() {
+  const fb = document.getElementById('fb4');
+  const nb = document.getElementById('nb4');
+  document.getElementById('synth-check').disabled = true;
+  if (chipsInZone.size === 5) {
+    score += 2;
+    fb.innerHTML = '<strong>✓ Відмінно!</strong>Ви об\'єднали усі 5 елементів - це і є синтез! Час + трафік + пальне + водії + вантаж = повноцінний графік перевезень. Окремий аналіз перетворився на єдиний робочий план!';
+    fb.className = 'feedback ok';
+  } else if (chipsInZone.size >= 3) {
+    score++;
+    fb.innerHTML = '<strong>Непогано!</strong>Але у фінальний план треба включити всі дані - Ви додали лише ' + chipsInZone.size + ' з 5. Синтез вимагає повного об\'єднання всіх результатів аналізу.';
+    fb.className = 'feedback ok';
+  } else {
+    fb.innerHTML = '<strong>✗ Замало!</strong>Додай більше елементів до плану. Синтез - це об\'єднання ВСІХ даних, а не лише деяких.';
+    fb.className = 'feedback fail';
+    document.getElementById('synth-check').disabled = false;
+    return;
+  }
+  nb.classList.add('show'); updateHUD();
+}
+
+/* ---- Stage 5 ---- */
+function answer5(chosen) {
+  const opts = document.querySelectorAll('#q5-opts .opt');
+  opts.forEach(b=>b.disabled=true);
+  const fb = document.getElementById('fb5');
+  const nb = document.getElementById('nb5');
+  if (chosen === 1) {
+    opts[1].classList.add('correct'); score += 2;
+    fb.innerHTML = '<strong>✓ Геніальне рішення!</strong>Ви застосували все одразу: декомпозиція (розбили 3 замовлення на підзадачі), оптимізація (А+Б в один рейс, бо 7т < 8т - суміжний маршрут), синтез (єдиний план двох вантажівок). Всі три клієнти отримають вантаж вчасно. Ви справжній диспетчер-аналітик!';
+    fb.className = 'feedback ok';
+  } else {
+    opts[chosen].classList.add('wrong'); opts[1].classList.add('correct');
+    fb.innerHTML = '<strong>✗ Є краще рішення!</strong>Оптимально: Вантажівка 1 бере А+Б (7т) - зупинка у Дніпрі, потім Полтава. Вантажівка 2 - В до Харкова. Це поєднання декомпозиції, оптимізації та синтезу!';
+    fb.className = 'feedback fail';
+  }
+  nb.classList.add('show'); updateHUD();
+}
+
+/* ---- Results ---- */
+function goResults() {
+  goStage('s-results');
+  const pct = Math.round((score/MAX)*100);
+  document.getElementById('r-stars').textContent = score+'/'+MAX;
+  document.getElementById('r-pct').textContent = pct+'%';
+  const badgesDiv = document.getElementById('r-badges');
+  let icon, txt, badges;
+  if (pct >= 89) {
+    icon='A+';
+    badges='<span class="fbadge fb-gold">Майстер логістики</span><span class="fbadge fb-green">Експерт декомпозиції</span><span class="fbadge fb-blue">Оптимізатор маршрутів</span>';
+    txt='Неймовірно! Ви впорались з усіма завданнями на відмінно. Такі диспетчери-аналітики рятують компанії від хаосу. Ви довели, що вмієте: розбивати великі проблеми на частини (декомпозиція), знаходити найкращі рішення (оптимізація) і збирати все в єдиний план (синтез). УкрЛоджик Вас наймає!';
+  } else if (pct >= 55) {
+    icon='B';
+    badges='<span class="fbadge fb-blue">Досвідчений диспетчер</span><span class="fbadge fb-green">Аналітик маршрутів</span>';
+    txt='Добрий результат! Ви розумієте головні принципи: декомпозиція, оптимізація, синтез. Є простір для вдосконалення - спробуйте ще раз і покращіть свій рахунок.';
+  } else {
+    icon='C';
+    badges='<span class="fbadge fb-gray">Стажер логіста</span>';
+    txt='Хороший початок! Головне - Ви зрозуміли суть: великі проблеми треба ділити на частини (декомпозиція), а потім збирати рішення разом (синтез). Пройдіть ще раз - і Ви точно отримаєте вищий рівень!';
+  }
+  document.getElementById('r-icon').textContent = icon;
+  badgesDiv.innerHTML = badges;
+  document.getElementById('r-text').textContent = txt;
+}
+
+/* ---- Restart ---- */
+function restartGame() {
+  score=0; s3aDone=false; sortSeq=[]; slotContents=[null,null,null,null,null]; chipsInZone=new Set();
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=false;b.classList.remove('correct','wrong');});
+  document.querySelectorAll('.feedback').forEach(f=>{f.className='feedback';f.textContent='';});
+  document.querySelectorAll('.next-btn').forEach(b=>b.classList.remove('show'));
+  document.querySelectorAll('.sort-chip').forEach(c=>c.classList.remove('picked'));
+  document.querySelectorAll('.sort-slot').forEach((s,i)=>{
+    s.classList.remove('filled','correct-slot','wrong-slot');
+    s.querySelector('.slot-text').textContent='— Оберіть крок вище —';
+  });
+  slotContents=[null,null,null,null,null];
+  document.getElementById('sort-check').disabled=false;
+  document.getElementById('synth-check').disabled=false;
+  document.getElementById('q3b-card').style.display='none';
+  document.getElementById('drop-zone').innerHTML='';
+  document.querySelectorAll('.dchip').forEach(c=>c.classList.remove('in-zone'));
+  goStage('s-intro');
+}
+</script>
+</body>
+</html>
